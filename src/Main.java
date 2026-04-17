@@ -1,22 +1,24 @@
 public class QuantityMeasurementApp {
 
-    // Enum for Units
+    // Enum with all units (base unit = FEET)
     enum Unit {
         FEET(1.0),
-        INCH(1.0 / 12.0); // 1 inch = 1/12 feet
+        INCH(1.0 / 12.0),        // 1 inch = 1/12 feet
+        YARD(3.0),               // 1 yard = 3 feet
+        CM(0.393701 / 12.0);     // 1 cm = 0.393701 inches → convert to feet
 
-        private final double conversionFactor;
+        private final double factor;
 
-        Unit(double conversionFactor) {
-            this.conversionFactor = conversionFactor;
+        Unit(double factor) {
+            this.factor = factor;
         }
 
-        public double toBase(double value) {
-            return value * conversionFactor;
+        public double toFeet(double value) {
+            return value * factor;
         }
     }
 
-    // Generic Quantity Class
+    // Generic Quantity Class (same as UC3)
     static class Quantity {
         private final double value;
         private final Unit unit;
@@ -33,27 +35,38 @@ public class QuantityMeasurementApp {
 
             Quantity other = (Quantity) obj;
 
-            // Convert both to base unit (feet)
-            double thisValue = this.unit.toBase(this.value);
-            double otherValue = other.unit.toBase(other.value);
+            double v1 = this.unit.toFeet(this.value);
+            double v2 = other.unit.toFeet(other.value);
 
-            return Double.compare(thisValue, otherValue) == 0;
+            return Double.compare(v1, v2) == 0;
         }
     }
 
     // Main Method
     public static void main(String[] args) {
 
-        // Same unit comparison
-        Quantity q1 = new Quantity(1.0, Unit.FEET);
-        Quantity q2 = new Quantity(1.0, Unit.FEET);
+        // Yard ↔ Feet
+        System.out.println(
+                new Quantity(1.0, Unit.YARD)
+                        .equals(new Quantity(3.0, Unit.FEET))
+        );
 
-        System.out.println("Feet Equal? " + q1.equals(q2));
+        // Yard ↔ Inches
+        System.out.println(
+                new Quantity(1.0, Unit.YARD)
+                        .equals(new Quantity(36.0, Unit.INCH))
+        );
 
-        // Cross unit comparison (12 inches = 1 foot)
-        Quantity q3 = new Quantity(12.0, Unit.INCH);
-        Quantity q4 = new Quantity(1.0, Unit.FEET);
+        // CM ↔ Inches
+        System.out.println(
+                new Quantity(1.0, Unit.CM)
+                        .equals(new Quantity(0.393701, Unit.INCH))
+        );
 
-        System.out.println("Feet & Inches Equal? " + q3.equals(q4));
+        // Same unit
+        System.out.println(
+                new Quantity(2.0, Unit.YARD)
+                        .equals(new Quantity(2.0, Unit.YARD))
+        );
     }
 }
