@@ -1,97 +1,131 @@
-// Standalone Enum (separate responsibility)
-enum LengthUnit {
-    FEET(1.0),
-    INCHES(1.0 / 12),
-    YARDS(3.0),
-    CENTIMETERS(0.0328084);
-
-    private final double factor; // base = FEET
-
-    LengthUnit(double factor) {
-        this.factor = factor;
-    }
-
-    // Convert to base unit (FEET)
-    public double toBase(double value) {
-        return value * factor;
-    }
-
-    // Convert from base unit (FEET)
-    public double fromBase(double baseValue) {
-        return baseValue / factor;
-    }
-}
-
-// Quantity class (no conversion logic inside)
-class QuantityLength {
-
-    private final double value;
-    private final LengthUnit unit;
-
-    public QuantityLength(double value, LengthUnit unit) {
-        if (unit == null || !Double.isFinite(value)) {
-            throw new IllegalArgumentException("Invalid input");
-        }
-        this.value = value;
-        this.unit = unit;
-    }
-
-    // Convert to another unit
-    public QuantityLength convertTo(LengthUnit target) {
-        double base = unit.toBase(value);
-        double result = target.fromBase(base);
-        return new QuantityLength(result, target);
-    }
-
-    // Add with target unit (UC7 + UC8)
-    public QuantityLength add(QuantityLength other, LengthUnit target) {
-        if (other == null || target == null) {
-            throw new IllegalArgumentException("Invalid input");
-        }
-
-        double sumBase = unit.toBase(value) + other.unit.toBase(other.value);
-        double result = target.fromBase(sumBase);
-
-        return new QuantityLength(result, target);
-    }
-
-    // Equality check
-    @Override
-    public boolean equals(Object obj) {
-        if (!(obj instanceof QuantityLength)) return false;
-
-        QuantityLength other = (QuantityLength) obj;
-
-        double thisBase = unit.toBase(value);
-        double otherBase = other.unit.toBase(other.value);
-
-        return Math.abs(thisBase - otherBase) < 1e-6;
-    }
-
-    @Override
-    public String toString() {
-        return value + " " + unit;
-    }
-}
-
-// Main class
 public class QuantityMeasurementApp {
+
+    // ---------------- LENGTH (Already from UC8) ----------------
+    enum LengthUnit {
+        FEET(1.0), INCHES(1.0 / 12), YARDS(3.0), CENTIMETERS(0.0328084);
+
+        private final double factor;
+        LengthUnit(double factor) { this.factor = factor; }
+
+        public double toBase(double value) { return value * factor; }
+        public double fromBase(double base) { return base / factor; }
+    }
+
+    static class QuantityLength {
+        double value;
+        LengthUnit unit;
+
+        QuantityLength(double value, LengthUnit unit) {
+            if (unit == null || !Double.isFinite(value))
+                throw new IllegalArgumentException();
+            this.value = value;
+            this.unit = unit;
+        }
+
+        public QuantityLength convertTo(LengthUnit target) {
+            double base = unit.toBase(value);
+            return new QuantityLength(target.fromBase(base), target);
+        }
+
+        public QuantityLength add(QuantityLength other, LengthUnit target) {
+            double sum = unit.toBase(value) + other.unit.toBase(other.value);
+            return new QuantityLength(target.fromBase(sum), target);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof QuantityLength)) return false;
+            QuantityLength q = (QuantityLength) o;
+            return Math.abs(unit.toBase(value) - q.unit.toBase(q.value)) < 1e-6;
+        }
+    }
+
+    // ---------------- NEW: WEIGHT (UC9) ----------------
+    enum WeightUnit {
+        KILOGRAM(1.0),
+        GRAM(0.001),
+        POUND(0.453592);
+
+        private final double factor; // base = KG
+
+        WeightUnit(double factor) {
+            this.factor = factor;
+        }
+
+        public double toBase(double value) { // to KG
+            return value * factor;
+        }
+
+        public double fromBase(double base) { // from KG
+            return base / factor;
+        }
+    }
+
+    static class QuantityWeight {
+        double value;
+        WeightUnit unit;
+
+        QuantityWeight(double value, WeightUnit unit) {
+            if (unit == null || !Double.isFinite(value))
+                throw new IllegalArgumentException();
+            this.value = value;
+            this.unit = unit;
+        }
+
+        // Convert
+        public QuantityWeight convertTo(WeightUnit target) {
+            double base = unit.toBase(value);
+            return new QuantityWeight(target.fromBase(base), target);
+        }
+
+        // Add (default → first unit)
+        public QuantityWeight add(QuantityWeight other) {
+            return add(other, this.unit);
+        }
+
+        // Add (explicit target)
+        public QuantityWeight add(QuantityWeight other, WeightUnit target) {
+            double sum = unit.toBase(value) + other.unit.toBase(other.value);
+            return new QuantityWeight(target.fromBase(sum), target);
+        }
+
+        // Equality
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof QuantityWeight)) return false;
+            QuantityWeight q = (QuantityWeight) o;
+            return Math.abs(unit.toBase(value) - q.unit.toBase(q.value)) < 1e-6;
+        }
+
+        @Override
+        public String toString() {
+            return value + " " + unit;
+        }
+    }
+
+    // ---------------- MAIN ----------------
     public static void main(String[] args) {
 
-        QuantityLength a = new QuantityLength(1.0, LengthUnit.FEET);
-        QuantityLength b = new QuantityLength(12.0, LengthUnit.INCHES);
+        // ✅ Weight Equality
+        System.out.println(new QuantityWeight(1.0, WeightUnit.KILOGRAM)
+                .equals(new QuantityWeight(1000.0, WeightUnit.GRAM))); // true
 
-        System.out.println("Convert: " + a.convertTo(LengthUnit.INCHES));
+        // ✅ Conversion
+        System.out.println(new QuantityWeight(1.0, WeightUnit.KILOGRAM)
+                .convertTo(WeightUnit.POUND)); // ~2.20462
 
-        System.out.println("Add (FEET): " + a.add(b, LengthUnit.FEET));
-        System.out.println("Add (YARDS): " + a.add(b, LengthUnit.YARDS));
+        // ✅ Addition (default)
+        System.out.println(new QuantityWeight(1.0, WeightUnit.KILOGRAM)
+                .add(new QuantityWeight(1000.0, WeightUnit.GRAM))); // 2 KG
 
-        QuantityLength c = new QuantityLength(36.0, LengthUnit.INCHES);
-        QuantityLength d = new QuantityLength(1.0, LengthUnit.YARDS);
+        // ✅ Addition (target unit)
+        System.out.println(new QuantityWeight(1.0, WeightUnit.KILOGRAM)
+                .add(new QuantityWeight(1000.0, WeightUnit.GRAM), WeightUnit.GRAM)); // 2000 g
 
-        System.out.println("Equals: " + c.equals(d));
-
-        System.out.println("Unit Direct: " +
-                LengthUnit.INCHES.toBase(12.0)); // should be 1 FEET
+        // ❌ Different categories (length vs weight)
+        System.out.println(
+                new QuantityWeight(1.0, WeightUnit.KILOGRAM)
+                        .equals(new QuantityLength(1.0, LengthUnit.FEET))
+        ); // false
     }
 }
